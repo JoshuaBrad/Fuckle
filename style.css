@@ -272,3 +272,19 @@ button:active {
         width: 100%;
     }
 }
+
+.game-message {
+    min-height: 45px;
+    padding: 10px;
+    border-radius: 10px;
+    background-color: var(--boxCol);
+    border: 2px solid var(--textCol);
+    text-align: center;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.game-message.farkle {
+    background-color: rgba(180, 65, 45, 0.85);
+    color: white;
+}
