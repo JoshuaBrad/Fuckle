@@ -21,6 +21,7 @@ let totalPts = 0;
 let hasRolled = false;
 let gameOver = false;
 
+let turnFinished = false;
 
 // ============================================================
 // DISPLAY FUNCTIONS
@@ -78,42 +79,57 @@ function throwDice() {
 
     if (gameOver) return;
 
+    // Start a fresh turn after a Farkle
+    if (turnFinished) {
+
+        resetTurn();
+
+        rollNewDice(DICE_COUNT);
+
+        hasRolled = true;
+
+        return;
+    }
+
     // First throw of a turn
     if (!hasRolled) {
+
         rollNewDice(DICE_COUNT);
+
         hasRolled = true;
+
         return;
     }
 
-    // Determine which dice have been selected
-    const selected = dice.filter((value, index) => selectedDice[index]);
+    const selected = dice.filter(
+        (value, index) => selectedDice[index]
+    );
 
     if (selected.length === 0) {
-        alert("Select at least one scoring die!");
+        showMessage("Select at least one scoring die!");
         return;
     }
 
-    // Calculate selected dice score
     const points = calcScore(selected);
 
     if (points === 0) {
-        alert("Those dice do not make a scoring combination!");
+        showMessage("Those dice don't make a scoring combination!");
         return;
     }
 
-    // Add points to current turn
     turnPts += points;
 
-    // Move selected dice to kept
     keptDice.push(...selected);
 
-    // Remove selected dice from active dice
-    const remaining = dice.filter((value, index) => !selectedDice[index]);
+    const remaining = dice.filter(
+        (value, index) => !selectedDice[index]
+    );
 
-    // Reset selection
     selectedDice = [];
 
-    // HOT DICE: All six dice have been kept
+    showMessage("");
+
+    // Hot dice
     if (remaining.length === 0) {
 
         keptDice = [];
@@ -123,16 +139,7 @@ function throwDice() {
         return;
     }
 
-    // Roll remaining dice
     rollNewDice(remaining.length);
-
-    // Check for Farkle
-    if (!canScore(dice)) {
-        farkle();
-        return;
-    }
-
-    renderDice();
 }
 
 
@@ -295,15 +302,18 @@ function canScore(values) {
 
 function farkle() {
 
-    alert("FARKLE! You've lost your turn points.");
-
     turnPts = 0;
 
-    dice = [];
+    // Keep the dice visible!
+    // Don't clear dice or keptDice.
+
     selectedDice = [];
-    keptDice = [];
 
     hasRolled = false;
+
+    turnFinished = true;
+
+    showMessage("FARKLE! Turn lost. Throw dice to start again.", "farkle");
 
     renderDice();
 }
@@ -315,6 +325,7 @@ function farkle() {
 
 function endTurn() {
 
+    if (turnFinished) return;
     if (gameOver) return;
 
     // Score any currently selected dice before banking
@@ -377,7 +388,8 @@ function endTurn() {
 // ============================================================
 
 function resetTurn() {
-
+    turnFinished = false;
+showMessage("");
     dice = [];
     selectedDice = [];
     keptDice = [];
@@ -385,4 +397,13 @@ function resetTurn() {
     hasRolled = false;
 
     renderDice();
+}
+
+
+function showMessage(message, type = "") {
+
+    const box = document.getElementById("gameMessage");
+
+    box.innerText = message;
+    box.className = "game-message " + type;
 }
