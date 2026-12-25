@@ -407,3 +407,26 @@ function showMessage(message, type = "") {
     box.innerText = message;
     box.className = "game-message " + type;
 }
+
+// ============================================================
+// RESET GAME
+// ============================================================
+
+function resetGame() {
+
+    totalPts = 0;
+    turnPts = 0;
+
+    dice = [];
+    selectedDice = [];
+    keptDice = [];
+
+    hasRolled = false;
+    turnFinished = false;
+    gameOver = false;
+
+    renderDice();
+
+    showMessage("New game started!");
+
+}
