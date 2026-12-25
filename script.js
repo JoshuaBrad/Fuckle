@@ -1,332 +1,388 @@
-/*
-TODO: Endturn functionality
-TODO: check for farkles functionality
-TODO: make multiplayer-able
-TODO: track turn score and remove if farkle
-/*
-Arrays to store each dice value, check array length to determine scores.
-Thanks Kyle for the idea!!
-*/
-//*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*//
-//*/*/*/*/*/*GLOBAL  VARIABLES*/*/*/*/*/*/*//
-let ones = [];
-let twos = [];
-let threes = [];
-let fours = [];
-let fives = [];
-let sixes = [];
 
-let numOnes, numTwos,numThrees;
-let numFours, numFives,numSixes;
+// ============================================================
+// FARKLE
+// ============================================================
 
-let numKept = 0;
+// -------------------- GAME SETTINGS --------------------
 
-let turnPts = 0, totalPts = 0;
-//*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*//
-//*/*/*/*/*/DICE THROW FUNCTION/*/*/*/*/*/*//
-function throwDice(){
-    calcScore();
-    let diceImg = document.getElementById("activeDice");
-    diceImg.innerHTML="<legend>Active</legend>"
-    let keptContent="";
-    if(numKept == 6){
-        numKept = 0;
+const DICE_COUNT = 6;
+const ENTRY_SCORE = 500;
+const WIN_SCORE = 10000;
+
+// -------------------- GAME STATE --------------------
+
+let dice = [];
+let selectedDice = [];
+let keptDice = [];
+
+let turnPts = 0;
+let totalPts = 0;
+
+let hasRolled = false;
+let gameOver = false;
+
+
+// ============================================================
+// DISPLAY FUNCTIONS
+// ============================================================
+
+function updateScores() {
+    document.getElementById("score").innerText = totalPts;
+    document.getElementById("turnScore").innerText = turnPts;
+}
+
+
+function renderDice() {
+
+    const activeBox = document.getElementById("activeDice");
+    const keptBox = document.getElementById("keptDice");
+
+    activeBox.innerHTML = "<legend>Active</legend>";
+    keptBox.innerHTML = "<legend>Kept</legend>";
+
+    dice.forEach((value, index) => {
+
+        const img = document.createElement("img");
+
+        img.src = `images/${["", "one", "two", "three", "four", "five", "six"][value]}.png`;
+        img.alt = `Dice ${value}`;
+
+        if (selectedDice[index]) {
+            img.classList.add("picked");
+        }
+
+        img.onclick = () => keepDice(index);
+
+        activeBox.appendChild(img);
+    });
+
+    keptDice.forEach(value => {
+
+        const img = document.createElement("img");
+
+        img.src = `images/${["", "one", "two", "three", "four", "five", "six"][value]}.png`;
+        img.alt = `Kept dice ${value}`;
+
+        keptBox.appendChild(img);
+    });
+
+    updateScores();
+}
+
+
+// ============================================================
+// DICE THROW FUNCTION
+// ============================================================
+
+function throwDice() {
+
+    if (gameOver) return;
+
+    // First throw of a turn
+    if (!hasRolled) {
+        rollNewDice(DICE_COUNT);
+        hasRolled = true;
+        return;
     }
-    
-    for(let i = 0; i < (6-numKept); i++){
-    let diceToShow = (Math.floor(Math.random()*6)+1);
 
-    switch (diceToShow){
-        case 1:
-            keptContent+='<img src="images/one.png" onclick="keepDice(1, this)">';
-			ones[ones.length] = 1;
-            break;
-        case 2:
-            keptContent+= '<img src="images/two.png" onclick="keepDice(2, this)">';
-			twos[twos.length] = 1;
-            break;
-        case 3:
-            keptContent+= '<img src="images/three.png" onclick="keepDice(3, this)">';
-			threes[threes.length] = 1;
-            break;
-        case 4:
-            keptContent+= '<img src="images/four.png" onclick="keepDice(4, this)">';
-			fours[fours.length] = 1;
-            break;
-        case 5:
-            keptContent+= '<img src="images/five.png" onclick="keepDice(5, this)">';
-			fives[fives.length] = 1;
-            break;
-        case 6:
-            keptContent+= '<img src="images/six.png" onclick="keepDice(6, this)">';
-			sixes[sixes.length] = 1;
-            break;
+    // Determine which dice have been selected
+    const selected = dice.filter((value, index) => selectedDice[index]);
+
+    if (selected.length === 0) {
+        alert("Select at least one scoring die!");
+        return;
     }
-    checkFarkle();
-	ones.length = 0;
-	twos.length = 0;
-	threes.length = 0;
-	fours.length = 0;
-	fives.length = 0;
-	sixes.length = 0;
-}
-diceImg.innerHTML += keptContent;
-}
 
+    // Calculate selected dice score
+    const points = calcScore(selected);
 
-//*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*//
-//*/*/*/*/*/DICE KEEP  FUNCTION/*/*/*/*/*/*//
-function keepDice(diceVal, content){
-    if (numKept == 0){
-        let diceKept = document.getElementById("keptDice");
-        diceKept.innerHTML='<legend>Kept</legend>';
+    if (points === 0) {
+        alert("Those dice do not make a scoring combination!");
+        return;
     }
-    content.classList.add("picked");
-    content.onclick = null;
-    numKept++;
-    let diceKept = document.getElementById("keptDice");
-    switch(diceVal){
-        case 1:
-            diceKept.innerHTML+='<img src="images/one.png">';
-            ones[ones.length] = 1;
-            break;
-        case 2:
-            diceKept.innerHTML+='<img src="images/two.png">';
-            twos[twos.length] = 1;
-            break;
-        case 3:
-            diceKept.innerHTML+= '<img src="images/three.png">';
-            threes[threes.length] = 1;
-            break;
-        case 4:
-            diceKept.innerHTML+= '<img src="images/four.png">';
-            fours[fours.length] = 1;
-            break;
-        case 5:
-            diceKept.innerHTML+='<img src="images/five.png">';
-            fives[fives.length] = 1;
-            break;
-        case 6:
-            diceKept.innerHTML+= '<img src="images/six.png">';
-            sixes[sixes.length] = 1;
-            break;
+
+    // Add points to current turn
+    turnPts += points;
+
+    // Move selected dice to kept
+    keptDice.push(...selected);
+
+    // Remove selected dice from active dice
+    const remaining = dice.filter((value, index) => !selectedDice[index]);
+
+    // Reset selection
+    selectedDice = [];
+
+    // HOT DICE: All six dice have been kept
+    if (remaining.length === 0) {
+
+        keptDice = [];
+
+        rollNewDice(DICE_COUNT);
+
+        return;
+    }
+
+    // Roll remaining dice
+    rollNewDice(remaining.length);
+
+    // Check for Farkle
+    if (!canScore(dice)) {
+        farkle();
+        return;
+    }
+
+    renderDice();
+}
+
+
+// ============================================================
+// ROLL NEW DICE
+// ============================================================
+
+function rollNewDice(amount) {
+
+    dice = [];
+    selectedDice = [];
+
+    for (let i = 0; i < amount; i++) {
+
+        dice.push(Math.floor(Math.random() * 6) + 1);
+
+        selectedDice.push(false);
+    }
+
+    // Check whether the new roll contains any scoring
+    if (!canScore(dice)) {
+        farkle();
+        return;
+    }
+
+    renderDice();
+}
+
+
+// ============================================================
+// KEEP DICE FUNCTION
+// ============================================================
+
+function keepDice(index) {
+
+    if (gameOver || !hasRolled) return;
+
+    selectedDice[index] = !selectedDice[index];
+
+    renderDice();
+}
+
+
+// ============================================================
+// CALCULATE SCORE
+// ============================================================
+
+function calcScore(values) {
+
+    if (values.length === 0) return 0;
+
+    const counts = [0, 0, 0, 0, 0, 0, 0];
+
+    values.forEach(value => counts[value]++);
+
+    let pairs = 0;
+    let triples = 0;
+
+    for (let i = 1; i <= 6; i++) {
+
+        if (counts[i] === 2) pairs++;
+
+        if (counts[i] === 3) triples++;
+    }
+
+    // SPECIAL COMBINATIONS
+
+    // 1-6 Straight
+    if (values.length === 6 &&
+        counts.slice(1).every(count => count === 1)) {
+        return 1500;
+    }
+
+    // Three pairs
+    if (values.length === 6 && pairs === 3) {
+        return 1500;
+    }
+
+    // Two triplets
+    if (values.length === 6 && triples === 2) {
+        return 2500;
+    }
+
+    // Four of a kind with a pair
+    if (values.length === 6 &&
+        counts.some(count => count === 4) &&
+        pairs === 1) {
+        return 1500;
+    }
+
+    // NORMAL SCORING
+
+    let points = 0;
+
+    for (let i = 1; i <= 6; i++) {
+
+        const count = counts[i];
+
+        // Three or more of a kind
+        if (count >= 3) {
+
+            if (count === 3) {
+                points += (i === 1) ? 300 : i * 100;
+            }
+
+            if (count === 4) points += 1000;
+
+            if (count === 5) points += 2000;
+
+            if (count === 6) points += 3000;
+        }
+
+        // Individual ones
+        else if (i === 1) {
+            points += count * 100;
+        }
+
+        // Individual fives
+        else if (i === 5) {
+            points += count * 50;
+        }
+    }
+
+    return points;
+}
+
+
+// ============================================================
+// CHECK WHETHER DICE CAN SCORE
+// ============================================================
+
+function canScore(values) {
+
+    const length = values.length;
+
+    // Check every possible non-empty combination
+    for (let mask = 1; mask < (1 << length); mask++) {
+
+        const combination = [];
+
+        for (let i = 0; i < length; i++) {
+
+            if (mask & (1 << i)) {
+                combination.push(values[i]);
+            }
+        }
+
+        if (calcScore(combination) > 0) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+
+// ============================================================
+// FARKLE
+// ============================================================
+
+function farkle() {
+
+    alert("FARKLE! You've lost your turn points.");
+
+    turnPts = 0;
+
+    dice = [];
+    selectedDice = [];
+    keptDice = [];
+
+    hasRolled = false;
+
+    renderDice();
+}
+
+
+// ============================================================
+// END TURN
+// ============================================================
+
+function endTurn() {
+
+    if (gameOver) return;
+
+    // Score any currently selected dice before banking
+    if (hasRolled) {
+
+        const selected = dice.filter((value, index) => selectedDice[index]);
+
+        if (selected.length > 0) {
+
+            const points = calcScore(selected);
+
+            if (points === 0) {
+                alert("Those dice do not make a scoring combination!");
+                return;
+            }
+
+            turnPts += points;
+        }
+    }
+
+    // Nothing to bank
+    if (turnPts === 0) {
+        alert("You have no points to bank!");
+        return;
+    }
+
+    // Entry requirement
+    if (totalPts === 0 && turnPts < ENTRY_SCORE) {
+
+        alert(`You need at least ${ENTRY_SCORE} points to get on the board!`);
+
+        turnPts = 0;
+
+        resetTurn();
+
+        return;
+    }
+
+    // Bank points
+    totalPts += turnPts;
+
+    alert(`You banked ${turnPts} points!`);
+
+    turnPts = 0;
+
+    resetTurn();
+
+    // Check for winner
+    if (totalPts >= WIN_SCORE) {
+
+        gameOver = true;
+
+        alert("CONGRATULATIONS! YOU WON!");
     }
 }
 
 
-//*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*//
-//*/*/*/*/*/*END TURN FUNCTION*/*/*/*/*/*/*//
-function endTurn(){
-    let diceKept = document.getElementById("keptDice");
-        diceKept.innerHTML='<legend>Kept</legend>';
-}
+// ============================================================
+// RESET TURN
+// ============================================================
 
+function resetTurn() {
 
-//*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*//
-//*/*/*/*/CALCULATE SCORE FUNCTION*/*/*/*/*//
-function calcScore(){
-let ptsBox=parseInt(document.getElementById("score").innerText);
-let numPairs = 0;
-let numTriples = 0;
+    dice = [];
+    selectedDice = [];
+    keptDice = [];
 
+    hasRolled = false;
 
-numOnes = ones.length;
-numTwos = twos.length;
-numThrees = threes.length;
-numFours = fours.length;
-numFives = fives.length;
-numSixes = sixes.length;
- 
-//Ones are simple and only need to be multipled until 3
-if (numOnes < 4 && !straight()){
-    turnPts += 100*numOnes
-}
-//Fives score regardless
-if(numFives < 3 && !straight()){
-    turnPts += 50*numFives;
-}
-
-//Triples
-if (numOnes == 3){
-    numTriples++;
-}
-if(numTwos == 3){
-    turnPts += 200;
-    numTriples++;
-}
-if(numThrees == 3){
-    turnPts += 300;
-    numTriples++;
-}
-if(numFours == 3){
-    turnPts += 400;
-    numTriples++;
-}
-if(numFives == 3){
-    turnPts += 500;
-    numTriples++;
-}
-if(numSixes == 3){
-    turnPts += 600;
-    numTriples++;
-}
-//Two triples
-if (numTriples == 2){
-    turnPts +=2500;
-}
-
-//Pairs
-if(numOnes == 2){
-    numPairs ++;
-}
-if(numTwos == 2){
-    numPairs ++;
-}
-if(numThrees == 2){
-    numPairs ++;
-}
-if(numFours == 2){
-    numPairs ++;
-}
-if(numFives == 2){
-    numPairs ++;
-}
-if(numSixes == 2){
-    numPairs ++;
-}
-    console.log("numPairs "+numPairs);
-//Three pairs
-if (numPairs == 3){
-    turnPts += 1500;
-}
-
-//Quads
-if(numOnes == 4){
-    if (numPairs == 1){
-        turnPts += 1500;
-    }else{
-        turnPts += 1000;
-    }
-}
-if(numTwos == 4){
-    if (numPairs == 1){
-        turnPts += 1500;
-    }else{
-        turnPts += 1000;
-    }
-}
-if(numThrees == 4){
-    if (numPairs == 1){
-        turnPts += 1500;
-    }else{
-        turnPts += 1000;
-    }
-}
-if(numFours == 4){
-    if (numPairs == 1){
-        turnPts += 1500;
-    }else{
-        turnPts += 1000;
-    }
-}
-if(numFives == 4){
-    if (numPairs == 1){
-        turnPts += 1500;
-    }else{
-        turnPts += 1000;
-    }
-}
-if(numSixes == 4){
-    if (numPairs == 1){
-        turnPts += 1500;
-    }else{
-        turnPts += 1000;
-    }
-}
-
-//Pentuples
-if(numOnes == 5){
-    turnPts += 2000;
-}
-if(numTwos == 5){
-    turnPts += 2000;
-}
-if(numThrees == 5){
-    turnPts += 2000;
-}
-if(numFours == 5){
-    turnPts += 2000;
-}
-if(numFives == 5){
-    turnPts += 2000;
-}
-if(numSixes == 5){
-    turnPts += 2000;
-}
-
-//Hexuples
-if(numOnes == 6){
-    turnPts += 3000;
-}
-if(numTwos == 6){
-    turnPts += 3000;
-}
-if(numThrees == 6){
-    turnPts += 3000;
-}
-if(numFours == 6){
-    turnPts += 3000;
-}
-if(numFives == 6){
-    turnPts += 3000;
-}
-if(numSixes == 6){
-    turnPts += 3000;
-}
-
-//1-6 Straight
-if(straight()){
-    turnPts += 1500;
-}
-numOnes = 0;
-numTwos = 0;
-numThrees = 0;
-numFours = 0;
-numFives = 0;
-numSixes = 0;
-numTriples = 0;
-numPairs = 0
-
-ones.length = 0;
-twos.length = 0;
-threes.length = 0;
-fours.length = 0;
-fives.length = 0;
-sixes.length = 0;
-
-document.getElementById("turnScore").innerText = turnPts;
-console.log(turnPts);
-}
-
-//*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*//
-//*/*/*/*CHECK IF STRAIGHT FUNCTION/*/*/*/*//
-function straight(){
-    if(numOnes == 1 && numTwos == 1 && numThrees == 1 && numFours == 1 && numFives == 1 && numSixes == 1){
-        return true;
-    }
-}
-
-
-//*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*//
-//*/*/*/*CHECK FOR FARKLE FUNCTION*/*/*/*/*//
-function checkFarkle(){
-	if (checkScore() == 0){
-		
-	}
-}
-
-function checkScore(){
-	let pts = 0;
-	
-	return pts;
+    renderDice();
 }
