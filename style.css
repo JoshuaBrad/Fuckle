@@ -293,6 +293,12 @@ button:active {
     text-align: center;
     margin: 20px auto;
     padding: 15px;
+    border-radius: 10px;
+    background-color: var(--boxCol);
+    border: 2px solid var(--textCol);
+    text-align: center;
+    font-size: 20px;
+    font-weight: bold;
 }
 
 .order-roller img {
