@@ -310,7 +310,7 @@ button:active {
 }
 
 .order-roller img.rolling {
-    animation: diceTumble 0.75s infinite linear;
+    animation: diceTumble 0.35s infinite linear;
 }
 
 .order-roller button {
