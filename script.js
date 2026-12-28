@@ -23,6 +23,9 @@ let gameOver = false;
 
 let turnFinished = false;
 
+let gameStarted = false;
+let orderDieRolling = false;
+
 // ============================================================
 // DISPLAY FUNCTIONS
 // ============================================================
@@ -76,6 +79,13 @@ function renderDice() {
 // ============================================================
 
 function throwDice() {
+
+if (orderDieRolling) return;
+
+if (!gameStarted) {
+    gameStarted = true;
+    document.getElementById("orderRoller").style.display = "none";
+}
 
     if (gameOver) return;
 
@@ -414,6 +424,15 @@ function showMessage(message, type = "") {
 
 function resetGame() {
 
+gameStarted = false;
+orderDieRolling = false;
+
+document.getElementById("orderRoller").style.display = "block";
+document.getElementById("orderDie").src = "images/one.png";
+document.getElementById("orderDie").classList.remove("rolling");
+document.getElementById("btnOrderRoll").disabled = false;
+document.getElementById("orderMessage").textContent =
+    "Roll to determine starting order.";
     totalPts = 0;
     turnPts = 0;
 
@@ -429,4 +448,48 @@ function resetGame() {
 
     showMessage("New game started!");
 
+}
+
+function rollOrderDie() {
+
+    if (gameStarted || orderDieRolling) return;
+
+    orderDieRolling = true;
+
+    const die = document.getElementById("orderDie");
+    const button = document.getElementById("btnOrderRoll");
+    const message = document.getElementById("orderMessage");
+
+    button.disabled = true;
+    message.textContent = "Rolling...";
+
+    die.classList.add("rolling");
+
+    let rollCount = 0;
+
+    const animation = setInterval(() => {
+
+        const temporaryRoll = Math.floor(Math.random() * 6) + 1;
+
+        die.src = `images/${["", "one", "two", "three", "four", "five", "six"][temporaryRoll]}.png`;
+
+        rollCount++;
+
+        if (rollCount >= 12) {
+
+            clearInterval(animation);
+
+            const finalRoll = Math.floor(Math.random() * 6) + 1;
+
+            die.src = `images/${["", "one", "two", "three", "four", "five", "six"][finalRoll]}.png`;
+
+            die.classList.remove("rolling");
+
+            message.textContent = `You rolled a ${finalRoll}!`;
+
+            button.disabled = false;
+            orderDieRolling = false;
+        }
+
+    }, 90);
 }
